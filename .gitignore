@@ -1,0 +1,21 @@
+# Ambiente e saídas geradas
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Banco e artefatos de execução
+*.db
+*.db-wal
+*.db-shm
+local_data_lake_saida/
+exemplo_saida/
+
+# Distribuição
+build/
+dist/
+*.spec
+
+*.egg-info/

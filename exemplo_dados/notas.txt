@@ -1,0 +1,3 @@
+produto;quantidade;preco
+cadeira;10;199,90
+mesa;4;850,00

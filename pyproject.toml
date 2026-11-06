@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-data-lake"
+version = "1.0.0"
+description = "Indexa PDFs, planilhas e textos em um SQLite consolidado, com GUI e CLI."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "zaysauro" }]
+keywords = ["sqlite", "etl", "pdf", "excel", "data-lake", "customtkinter", "windows"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: Developers",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Database",
+    "Topic :: Office/Business",
+]
+dependencies = [
+    "pandas>=2.0,<3.0",
+    "openpyxl>=3.1",
+    "pdfplumber>=0.11",
+    "pypdf>=4.0",
+    "customtkinter>=5.2",
+    "watchdog>=4.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/zaysauro/local_data_lake"
+Repository = "https://github.com/zaysauro/local_data_lake"
+Issues = "https://github.com/zaysauro/local_data_lake/issues"
+
+[project.optional-dependencies]
+xls = ["xlrd>=2.0.1"]
+dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+ldl = "ldl.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["ldl*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
