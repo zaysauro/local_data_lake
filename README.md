@@ -1,23 +1,39 @@
-# Local Data Lake
+<div align="center">
+
+# 🗄️ Local Data Lake
+
+### Turn a messy folder of PDFs and spreadsheets into one searchable SQLite database.
+
+Point it at a Windows folder. It extracts **text and tables** from PDF, Excel, CSV and TXT, stores everything in a queryable **SQLite** (with full-text search), and exports a **master spreadsheet**. Built to feed dashboards (Streamlit / Power BI) and AI agents.
 
 [![CI](https://github.com/zaysauro/local_data_lake/actions/workflows/ci.yml/badge.svg)](https://github.com/zaysauro/local_data_lake/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D6.svg)](https://www.microsoft.com/windows)
 
-Indexador local de relatórios: varre uma pasta do Windows, extrai **texto e tabelas** de
-PDF, Excel, CSV e TXT, grava tudo em um **SQLite** consultável e gera uma **planilha
-mestre** (Excel ou CSV). Feito para alimentar dashboards (Streamlit/Power BI) e agentes de IA.
+</div>
+
+---
 
 ```
-pasta de origem ──► scanner ──► extratores (pdfplumber/pandas) ──► SQLite ──► Excel/CSV
-                                     │
-                                     └──► log por arquivo (indexacao.log + relatorio_indexacao.csv)
+source folder ──► scanner ──► extractors (pdfplumber/pandas) ──► SQLite ──► Excel/CSV
+                                   │
+                                   └──► per-file log (indexacao.log + relatorio_indexacao.csv)
 ```
 
-## 1. Instalação
+## ✨ Highlights
 
-Requer **Python 3.10+** (testado em 3.10.11 / Windows 11).
+- 📄 **PDF, Excel (`.xlsx/.xlsm/.xls`), CSV, TXT**: text *and* tables, with header normalization
+- 🔎 **Full-text search** via SQLite FTS5, with snippets
+- ⚡ **Incremental**: unchanged files are skipped; parallel extraction with safe serial writes
+- 👀 **Watch mode**: re-indexes automatically when files change
+- 🖥️ **GUI + CLI**: a CustomTkinter interface or scriptable commands
+- 🤖 **AI-ready**: a read-only query script other tools and agents can call
+- 📊 **Master spreadsheet**: one Excel or a set of CSVs, ready for Power BI
+
+## 🚀 Install
+
+Requires **Python 3.10+** (tested on 3.10.11 / Windows 11).
 
 ```powershell
 cd local_data_lake
@@ -26,63 +42,60 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Bibliotecas usadas e por quê:
-
-| Biblioteca | Uso |
+| Library | Used for |
 |---|---|
-| `pandas` | leitura de Excel/CSV e normalização tabular |
-| `openpyxl` | engine de `.xlsx`/`.xlsm` e geração do Excel final |
-| `pdfplumber` | texto com layout + `extract_tables()` em PDFs |
-| `pypdf` | fallback de texto quando `pdfplumber` não está disponível |
-| `customtkinter` | interface gráfica moderna |
-| `watchdog` | monitoramento da pasta em tempo real |
-| `xlrd` (opcional) | arquivos `.xls` antigos |
+| `pandas` | reading Excel/CSV and tabular normalization |
+| `openpyxl` | `.xlsx`/`.xlsm` engine and final Excel output |
+| `pdfplumber` | layout-aware text + `extract_tables()` from PDFs |
+| `pypdf` | text fallback when `pdfplumber` isn't available |
+| `customtkinter` | modern GUI |
+| `watchdog` | real-time folder monitoring |
+| `xlrd` (optional) | legacy `.xls` files |
 
-## 2. Uso
+## 🖱️ Usage
 
-### Interface gráfica
+### GUI
 
 ```powershell
-python main.py            # equivale a: python main.py gui
+python main.py            # same as: python main.py gui
 ```
 
-1. **Selecionar…** a pasta de origem (o banco e a saída são sugeridos automaticamente).
-2. Ajuste as opções: subpastas, arquivos ocultos, índice longo e número de threads.
-3. **▶ Indexar** — barra de progresso e log em tempo real; **⏹ Cancelar** interrompe com segurança.
-4. **📊 Exportar Excel** ou **📄 Exportar CSV** gera a planilha mestre em `saida/`.
+1. **Select…** the source folder (database and output paths are suggested automatically).
+2. Set options: subfolders, hidden files, long index and thread count.
+3. **▶ Index**: progress bar and live log; **⏹ Cancel** stops safely.
+4. **📊 Export Excel** or **📄 Export CSV** writes the master spreadsheet to `saida/`.
 
-### Linha de comando
+### Command line
 
 ```powershell
-# Indexar (cria <pasta>/local_data_lake_saida/local_data_lake.db)
-python main.py index --pasta "C:\Relatorios" --saida "C:\Relatorios\_indice"
+# Index (creates <folder>/local_data_lake_saida/local_data_lake.db)
+python main.py index --pasta "C:\Reports" --saida "C:\Reports\_index"
 
-# Índice longo (tabela cells: uma linha por célula) + 4 threads
-python main.py index --pasta "C:\Relatorios" --indice-longo --workers 4
+# Long index (cells table: one row per cell) + 4 threads
+python main.py index --pasta "C:\Reports" --indice-longo --workers 4
 
-# Planilha mestre em Excel
-python main.py export --db "C:\Relatorios\_indice\local_data_lake.db" `
-                      --saida "C:\Relatorios\_indice\planilha_mestre.xlsx"
+# Master spreadsheet in Excel
+python main.py export --db "C:\Reports\_index\local_data_lake.db" `
+                      --saida "C:\Reports\_index\planilha_mestre.xlsx"
 
-# CSVs separados (arquivos.csv, consolidado.csv, textos.csv)
+# Separate CSVs (arquivos.csv, consolidado.csv, textos.csv)
 python main.py export --db local_data_lake.db --saida .\csv_mestre --formato csv
 
-# Consultas
+# Queries
 python main.py stats
 python main.py query --busca "contrato 2024"
 python main.py query --tabelas
 python main.py query --sql "SELECT name, rows_found FROM files ORDER BY rows_found DESC LIMIT 10"
 
-# Monitoramento contínuo (reindexa a cada alteração, com debounce de 3 s)
-python main.py watch --pasta "C:\Relatorios" --intervalo 3
+# Continuous monitoring (re-index on change, 3 s debounce)
+python main.py watch --pasta "C:\Reports" --intervalo 3
 ```
 
-`python main.py --help` e `python main.py <comando> --help` trazem todas as opções.
+`python main.py --help` and `python main.py <command> --help` list every option.
 
-### Script de consulta (para outras IAs/ferramentas)
+### Query script (for other AIs and tools)
 
-`examples/consultar_db.py` abre o banco em modo somente leitura e demonstra os três
-caminhos de consulta mais úteis (metadados, busca textual e SQL livre):
+`examples/consultar_db.py` opens the database read-only and shows the three most useful query paths (metadata, text search and free SQL):
 
 ```powershell
 python examples/consultar_db.py --stats
@@ -90,100 +103,88 @@ python examples/consultar_db.py --buscar "nota fiscal"
 python examples/consultar_db.py --sql "SELECT * FROM v_arquivos" --csv arquivos.csv
 ```
 
-## 3. Estrutura do código
+## 🧱 Code structure
 
 ```
 local_data_lake/
 ├─ main.py                  # entrypoint (CLI/GUI)
 ├─ ldl/
-│  ├─ config.py             # Config + constantes (extensões, exclusões)
+│  ├─ config.py             # Config + constants (extensions, exclusions)
 │  ├─ models.py             # TableData, TextBlock, ProgressEvent, ExtractionResult
-│  ├─ logging_setup.py      # log rotativo (indexacao.log)
-│  ├─ db.py                 # schema SQLite, escrita transacional, consultas, FTS5
-│  ├─ scanner.py            # varredura recursiva com poda + hash incremental
-│  ├─ pipeline.py           # orquestração, paralelismo, relatório por arquivo
-│  ├─ exporter.py           # planilha mestre (Excel write-only / CSVs)
+│  ├─ logging_setup.py      # rotating log (indexacao.log)
+│  ├─ db.py                 # SQLite schema, transactional writes, queries, FTS5
+│  ├─ scanner.py            # recursive scan with pruning + incremental hash
+│  ├─ pipeline.py           # orchestration, parallelism, per-file report
+│  ├─ exporter.py           # master spreadsheet (write-only Excel / CSVs)
 │  ├─ watcher.py            # watchdog + debounce
 │  ├─ cli.py                # argparse (index/export/query/stats/watch/gui)
-│  ├─ gui.py                # CustomTkinter (view fina, fila thread-safe)
+│  ├─ gui.py                # CustomTkinter (thin view, thread-safe queue)
 │  └─ extractors/
-│     ├─ base.py            # protocolo + normalização de cabeçalhos/células
-│     ├─ spreadsheet.py     # Excel e CSV (encoding/sep detectados)
-│     ├─ pdf.py             # pdfplumber com fallback pypdf
-│     ├─ text.py            # TXT (+ tabela se delimitado)
-│     └─ __init__.py        # registro extensão -> extrator
+│     ├─ base.py            # protocol + header/cell normalization
+│     ├─ spreadsheet.py     # Excel and CSV (encoding/separator detected)
+│     ├─ pdf.py             # pdfplumber with pypdf fallback
+│     ├─ text.py            # TXT (+ table if delimited)
+│     └─ __init__.py        # extension -> extractor registry
 ├─ examples/consultar_db.py
 ├─ tests/test_smoke.py
 ├─ requirements.txt
 └─ pyproject.toml
 ```
 
-## 4. Schema do banco
+## 🗃️ Database schema
 
-| Tabela / view | Conteúdo |
+| Table / view | Contents |
 |---|---|
-| `files` | um registro por arquivo: caminho, tamanho, `mtime`, hash, status, contadores |
-| `tables` | tabelas lógicas extraídas (aba do Excel, tabela de PDF, CSV) + colunas em JSON |
-| `rows` | linhas dessas tabelas (`data_json` alinhado a `tables.columns_json`) |
-| `documents` | texto corrido por página/arquivo |
-| `documents_fts` | índice FTS5 para busca (`MATCH`) com *snippet* |
-| `cells` | opcional (`--indice-longo`): uma linha por célula, com `value_num` convertido |
-| `runs` | histórico de execuções |
-| `v_arquivos` | view pronta para dashboards |
+| `files` | one row per file: path, size, `mtime`, hash, status, counters |
+| `tables` | logical tables extracted (Excel sheet, PDF table, CSV) + columns as JSON |
+| `rows` | rows of those tables (`data_json` aligned with `tables.columns_json`) |
+| `documents` | running text per page/file |
+| `documents_fts` | FTS5 index for search (`MATCH`) with *snippet* |
+| `cells` | optional (`--indice-longo`): one row per cell, with converted `value_num` |
+| `runs` | run history |
+| `v_arquivos` | dashboard-ready view |
 
-Status possíveis em `files.status`: `ok`, `sem_texto` (PDF digitalizado), `erro`, `ignorado`.
-
-Exemplos de SQL:
+Possible `files.status` values: `ok`, `sem_texto` (scanned PDF), `erro`, `ignorado`.
 
 ```sql
--- arquivos com mais linhas extraídas
+-- files with the most extracted rows
 SELECT name, tables_found, rows_found FROM files ORDER BY rows_found DESC LIMIT 20;
 
--- todas as linhas de uma aba específica
+-- all rows of a given sheet
 SELECT r.row_index, r.data_json
 FROM rows r JOIN tables t ON t.id = r.table_id
 WHERE t.name = 'Vendas' ORDER BY r.row_index;
 
--- valores numéricos de uma coluna (requer --indice-longo)
+-- numeric values of a column (requires --indice-longo)
 SELECT table_name, row_index, value_num
 FROM cells WHERE column_name = 'valor_total' AND value_num > 1000;
 
--- busca textual
+-- full-text search
 SELECT f.name, snippet(documents_fts, 0, '[', ']', '…', 15)
 FROM documents_fts JOIN documents d ON d.id = documents_fts.rowid
 JOIN files f ON f.id = d.file_id
 WHERE documents_fts MATCH '"contrato" AND "2024"' LIMIT 10;
 ```
 
-### Integração com Streamlit
+### Streamlit in 4 lines
 
 ```python
-import sqlite3
-import pandas as pd
-import streamlit as st
-
+import sqlite3, pandas as pd, streamlit as st
 conn = sqlite3.connect("local_data_lake.db")
 st.dataframe(pd.read_sql("SELECT * FROM v_arquivos", conn))
 st.dataframe(pd.read_sql("SELECT * FROM tables ORDER BY n_rows DESC", conn))
 ```
 
-## 5. Como a indexação funciona
+## 🔬 How indexing works
 
-* **Incremental:** se tamanho e `mtime` não mudaram (e o status anterior era `ok`/`sem_texto`),
-  o arquivo é marcado `inalterado` e não é reaberto. Arquivos com erro são sempre reprocessados.
-* **Paralelismo:** extração em `--workers` threads; escritas no SQLite acontecem em série na
-  thread principal, evitando `database is locked`.
-* **Cancelamento cooperativo:** a GUI sinaliza parada entre arquivos; o lote atual é preservado.
-* **Normalização:** cabeçalhos viram identificadores (`"Valor Total (R$)"` → `valor_total_rs`),
-  duplicados recebem `_2`, `_3`; datas viram ISO; floats inteiros perdem o `.0`.
-  Os valores das tabelas continuam como texto fiel ao arquivo (ex.: `1.234,56`);
-  a conversão numérica fica em `cells.value_num` (com `--indice-longo`).
-* **Proteções:** limite de tamanho por arquivo (`--max-mb`), de linhas por tabela
-  (`--max-rows`), de 2.000 caracteres por célula e de 1.000.000 linhas por aba no Excel.
-* **PDFs digitalizados** não têm camada de texto: ficam como `sem_texto`. Rode OCR
-  (ex.: `ocrmypdf entrada.pdf saida.pdf`) e reindexe.
+* **Incremental:** if size and `mtime` didn't change (and the previous status was `ok`/`sem_texto`), the file is marked unchanged and not reopened. Files with errors are always reprocessed.
+* **Parallelism:** extraction runs in `--workers` threads; SQLite writes happen serially on the main thread, avoiding `database is locked`.
+* **Cooperative cancel:** the GUI signals a stop between files; the current batch is kept.
+* **Normalization:** headers become identifiers (`"Valor Total (R$)"` → `valor_total_rs`), duplicates get `_2`, `_3`; dates become ISO; whole floats lose `.0`. Table values stay as faithful text (e.g. `1.234,56`); numeric conversion lives in `cells.value_num` (with `--indice-longo`).
+* **Guards:** per-file size limit (`--max-mb`), rows per table (`--max-rows`), 2,000 characters per cell, 1,000,000 rows per Excel sheet.
+* **Scanned PDFs** have no text layer and end up as `sem_texto`. Run OCR (e.g. `ocrmypdf in.pdf out.pdf`) and re-index.
 
-## 6. Empacotar como executável (opcional)
+## 📦 Package as an executable (optional)
 
 ```powershell
 pip install pyinstaller
@@ -193,33 +194,40 @@ pyinstaller --noconfirm --windowed --name LocalDataLake ^
   main.py
 ```
 
-O executável fica em `dist\LocalDataLake\`. Para um instalador, gere o `.exe` e use o
-Inno Setup com o conteúdo dessa pasta.
+The executable ends up in `dist\LocalDataLake\`. For an installer, use Inno Setup with that folder.
 
-## 7. Solução de problemas
+## 🩺 Troubleshooting
 
-| Sintoma | Causa provável / solução |
+| Symptom | Likely cause / fix |
 |---|---|
-| `ModuleNotFoundError: pandas` | ative o venv e rode `pip install -r requirements.txt` |
-| `xlrd` ausente em `.xls` | `pip install xlrd` |
-| Excel não abre / permissão negada | feche o arquivo no Excel antes de exportar |
-| Muitos arquivos `sem_texto` | PDFs escaneados; aplique OCR |
-| Indexação lenta em rede | reduza `--workers` (I/O de rede satura) ou copie os arquivos localmente |
-| `database is locked` | não abra o `.db` em modo escrita em outro programa; o app usa WAL e timeout de 30 s |
+| `ModuleNotFoundError: pandas` | activate the venv and run `pip install -r requirements.txt` |
+| `xlrd` missing for `.xls` | `pip install xlrd` |
+| Excel won't open / permission denied | close the file in Excel before exporting |
+| Many `sem_texto` files | scanned PDFs; apply OCR |
+| Slow indexing over the network | lower `--workers` (network I/O saturates) or copy files locally |
+| `database is locked` | don't open the `.db` for writing in another program; the app uses WAL and a 30 s timeout |
 
-## 8. Testes
+## 🧪 Tests
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-Há uma pasta `exemplo_dados/` pronta para experimentar:
+There's an `exemplo_dados/` folder ready to try:
 
 ```powershell
 python main.py index --pasta .\exemplo_dados --saida .\exemplo_saida --indice-longo
 python main.py export --db .\exemplo_saida\local_data_lake.db --saida .\exemplo_saida
 ```
 
-Os testes criam arquivos de exemplo temporários (CSV com `cp1252`, TXT delimitado, XLSX com
-duas abas e um PDF mínimo gerado byte a byte, sem dependências extras) e verificam
-extração, persistência, busca FTS, indexação incremental e exportação.
+Tests generate temporary sample files (a `cp1252` CSV, a delimited TXT, a two-sheet XLSX and a minimal PDF built byte by byte, with no extra dependencies) and check extraction, persistence, FTS search, incremental indexing and export.
+
+## 🤝 Contributing
+
+New extractors (DOCX, OCR, email) and Linux/macOS support are great first contributions. [Issues](https://github.com/zaysauro/local_data_lake/issues) and PRs are welcome.
+
+<div align="center">
+
+**If this saved you from copy-pasting reports by hand, drop a ⭐.**
+
+</div>
